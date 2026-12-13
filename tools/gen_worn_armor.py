@@ -10,6 +10,7 @@ from PIL import Image
 
 T = 'src/main/resources/assets/tada/textures/entity/equipment/'
 G1, G2, G3 = (255, 214, 64, 255), (222, 170, 30, 255), (255, 240, 150, 255)   # gold light/mid/pale
+HI, LO = (118, 108, 140, 255), (26, 22, 34, 255)                            # patch highlight / shadow
 A1, A2, A3 = (190, 150, 245, 255), (155, 110, 215, 255), (115, 75, 170, 255)  # amethyst
 
 
@@ -22,7 +23,7 @@ class Canvas:
         self.ov = Image.new('RGBA', mask.size, (0, 0, 0, 0))
         rnd = random.Random(seed)
         for (x, y) in self.m:  # calm base, tiny noise only (no more "dots")
-            v = 226 + rnd.randint(-4, 4)
+            v = 196 + rnd.randint(-3, 3)
             self.base.putpixel((x, y), (v, v, v, 255))
 
     def b(self, x, y, v):
@@ -45,13 +46,14 @@ class Canvas:
 
     def patch(self, x, y, w, h, rivets=True):
         """Raised plate: light fill, dark outline on lower/right edge, gold rivets in the corners."""
-        self.brect(x, y, w, h, 250)
-        for i in range(w):
-            self.b(x + i, y + h - 1, 172)
+        self.brect(x, y, w, h, 255)
+        for i in range(w):                      # fixed (undyed) edge colours keep plates readable on any dye
+            self.b(x + i, y + h - 1, 150)
+            self.o(x + i, y, HI)
+            self.o(x + i, y + h - 1, LO)
         for j in range(h):
-            self.b(x + w - 1, y + j, 184)
-        for i in range(w):
-            self.b(x + i, y, 238)
+            self.b(x + w - 1, y + j, 165)
+            self.o(x + w - 1, y + j, LO)
         if rivets and w >= 3 and h >= 3:
             self.o(x, y, G1)
             self.o(x + w - 1, y, G2)
@@ -100,7 +102,7 @@ def humanoid(src, dst):
     c = Canvas(Image.open(src + '.png').convert('RGBA'), 1)
     # --- helmet: faces right(0,8) front(8,8) left(16,8) back(24,8), top(8,0)
     shade_faces(c, [(0, 8, 8, 8), (8, 8, 8, 8), (16, 8, 8, 8), (24, 8, 8, 8)])
-    c.hline(0, 8, 32, gold=[G2, None, None, None][:1] if False else None); [c.o(x, 8, G2) for x in range(0, 32, 2)]  # dashed gold rim
+    c.hline(0, 8, 32, gold=[G2])  # solid gold rim
     c.hline(0, 9, 32, dark=196)
     c.hline(0, 10, 32, dark=190)
     
@@ -134,7 +136,7 @@ def humanoid(src, dst):
     for xs in (16, 20, 28, 32):
         w = 4 if xs in (16, 28) else 8
         c.hline(xs, 27, w, dark=168)
-        [c.o(x, 27, G2) for x in range(xs, xs + w, 2)] if xs in (20, 32) else None
+        c.hline(xs, 27, w, gold=[G2]) if xs in (20, 32) else None
         c.hline(xs, 28, w, dark=190)
     # back plate: spine seam + shoulder blades
     c.patch(32, 22, 3, 4, rivets=False); c.patch(37, 22, 3, 4, rivets=False)
@@ -156,7 +158,7 @@ def humanoid(src, dst):
     c.brect(44, 16, 4, 4, 240); c.brect(48, 16, 4, 4, 175)
     # --- boots: legs rows 26..31, faces outer(0) front(4) inner(8) back(12)
     shade_faces(c, [(0, 26, 4, 6), (4, 26, 4, 6), (8, 26, 4, 6), (12, 26, 4, 6)])
-    c.hline(0, 26, 16, dark=240); [c.o(x, 26, G2) for x in range(0, 16, 2)]    # cuff top
+    c.hline(0, 26, 16, dark=240); c.hline(0, 26, 16, gold=[G2])    # cuff top
     c.hline(0, 27, 16, dark=172)
     c.hline(0, 31, 16, dark=150)                    # sole
     c.hline(0, 30, 16, dark=178)
